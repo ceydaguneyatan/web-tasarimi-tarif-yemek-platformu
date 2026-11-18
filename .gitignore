@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+
+# IntelliJ IDEA
+.idea/
+*.iml
+out/
+
+# Maven / Java
+target/
+
+# Node / React (ileride kullanacağız)
+node_modules/
+dist/
+build/
+
+# Gizli ayarlar / API anahtarları
+.env
+application-local.properties
