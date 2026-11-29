@@ -23,8 +23,9 @@
       <strong>Yetkilerin:</strong> <span th:text="${authorities}"></span>
     </div>
 
-    <div sec:authorize="hasRole('ADMIN')" class="alert alert-warning">
-      Yönetici (ADMIN) yetkisine sahipsin! İleride buradan kategori/içerik yönetimi yapabileceksin.
+    <div sec:authorize="hasRole('ADMIN')" class="alert alert-warning d-flex justify-content-between align-items-center">
+      <span>Yönetici (ADMIN) yetkisine sahipsin!</span>
+      <a th:href="@{/admin}" class="btn btn-warning btn-sm">Admin Yönetim Panelini Aç</a>
     </div>
 
     <div>
