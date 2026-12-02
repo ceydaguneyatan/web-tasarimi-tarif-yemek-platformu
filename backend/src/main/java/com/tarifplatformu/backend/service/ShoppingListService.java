@@ -21,6 +21,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ShoppingListService {
 
+    private static final Locale TR_LOCALE = Locale.forLanguageTag("tr");
+
     private final ShoppingListItemRepository shoppingListItemRepository;
     private final MealPlanRepository mealPlanRepository;
     private final UserRepository userRepository;
@@ -39,44 +41,56 @@ public class ShoppingListService {
         User user = getUser(username);
         MealPlan plan = mealPlanRepository.findById(mealPlanId)
                 .orElseThrow(() -> new EntityNotFoundException("Yemek planı bulunamadı: " + mealPlanId));
-        if (!plan.getUser().getId().equals(user.getId())) {
+        if (plan.getUser() == null || !plan.getUser().getId().equals(user.getId())) {
             throw new AccessDeniedException("Bu yemek planı için alışveriş listesi oluşturma yetkiniz yok.");
         }
 
         // Aynı plan için daha önce oluşturulmuş liste varsa yenilemek için temizle
-        plan.getShoppingListItems().clear();
-        mealPlanRepository.saveAndFlush(plan);
+        if (plan.getShoppingListItems() != null) {
+            plan.getShoppingListItems().clear();
+            mealPlanRepository.saveAndFlush(plan);
+        }
 
-        // Aynı malzeme + aynı birimleri toplayarak birleştir
+        // Aynı malzeme + normalize edilmiş aynı birimleri toplayarak birleştir
         Map<String, ShoppingListItem> aggregated = new LinkedHashMap<>();
 
-        for (MealPlanItem planItem : plan.getItems()) {
-            for (RecipeIngredient ri : planItem.getRecipe().getRecipeIngredients()) {
-                Ingredient ing = ri.getIngredient();
-                String normalizedUnit = ri.getUnit().trim().toLowerCase(Locale.forLanguageTag("tr"));
-                String key = ing.getId() + "_" + normalizedUnit;
-
-                aggregated.compute(key, (k, existing) -> {
-                    // Malzeme daha önce eklenmemişse
-                    if (existing == null) {
-                        return ShoppingListItem.builder()
-                                .user(user)
-                                .mealPlan(plan)
-                                .ingredient(ing)
-                                .itemName(ing.getName())
-                                .amount(ri.getAmount())
-                                .unit(ri.getUnit().trim())
-                                .purchased(false)
-                                .build();
-                    } else {
-                        existing.setAmount(Math.round((existing.getAmount() + ri.getAmount()) * 100.0) / 100.0);
-                        return existing;
+        if (plan.getItems() != null) {
+            for (MealPlanItem planItem : plan.getItems()) {
+                if (planItem == null || planItem.getRecipe() == null || planItem.getRecipe().getRecipeIngredients() == null) {
+                    continue;
+                }
+                for (RecipeIngredient ri : planItem.getRecipe().getRecipeIngredients()) {
+                    if (ri == null || ri.getIngredient() == null || ri.getAmount() == null || ri.getAmount() <= 0) {
+                        continue;
                     }
-                });
+
+                    Ingredient ing = ri.getIngredient();
+                    NormalizedUnit norm = normalizeForShoppingList(ri.getAmount(), ri.getUnit());
+                    String key = ing.getId() + "_" + norm.unit();
+
+                    aggregated.compute(key, (k, existing) -> {
+                        if (existing == null) {
+                            return ShoppingListItem.builder()
+                                    .user(user)
+                                    .mealPlan(plan)
+                                    .ingredient(ing)
+                                    .itemName(ing.getName())
+                                    .amount(round2(norm.amount()))
+                                    .unit(norm.unit())
+                                    .purchased(false)
+                                    .build();
+                        } else {
+                            existing.setAmount(round2(existing.getAmount() + norm.amount()));
+                            return existing;
+                        }
+                    });
+                }
             }
         }
 
-        plan.getShoppingListItems().addAll(aggregated.values());
+        if (plan.getShoppingListItems() != null) {
+            plan.getShoppingListItems().addAll(aggregated.values());
+        }
         mealPlanRepository.save(plan);
 
         return getUserShoppingList(username);
@@ -84,12 +98,21 @@ public class ShoppingListService {
 
     @Transactional
     public ShoppingListItemResponse addManualItem(ShoppingListItemRequest request, String username) {
+        if (request == null || request.itemName() == null || request.itemName().isBlank()) {
+            throw new IllegalArgumentException("Ürün adı boş olamaz.");
+        }
+        if (request.amount() == null || request.amount() <= 0) {
+            throw new IllegalArgumentException("Miktar 0'dan büyük olmalıdır.");
+        }
+
         User user = getUser(username);
+        NormalizedUnit norm = normalizeForShoppingList(request.amount(), request.unit());
+
         ShoppingListItem item = ShoppingListItem.builder()
                 .user(user)
                 .itemName(request.itemName().trim())
-                .amount(request.amount())
-                .unit(request.unit().trim())
+                .amount(round2(norm.amount()))
+                .unit(norm.unit())
                 .purchased(false)
                 .build();
         return toResponse(shoppingListItemRepository.save(item));
@@ -105,16 +128,39 @@ public class ShoppingListService {
     @Transactional
     public void deleteItem(Long itemId, String username) {
         ShoppingListItem item = getOwnedItem(itemId, username);
-        if (item.getMealPlan() != null) {
+        if (item.getMealPlan() != null && item.getMealPlan().getShoppingListItems() != null) {
             item.getMealPlan().getShoppingListItems().remove(item);
         }
         shoppingListItemRepository.delete(item);
     }
 
+    private NormalizedUnit normalizeForShoppingList(double amount, String rawUnit) {
+        String u = (rawUnit == null || rawUnit.isBlank())
+                ? "adet"
+                : rawUnit.trim().toLowerCase(TR_LOCALE);
+
+        return switch (u) {
+            case "kg", "kilogram", "kılogram" -> new NormalizedUnit(amount * 1000.0, "gram");
+            case "g", "gr", "gram" -> new NormalizedUnit(amount, "gram");
+            case "l", "lt", "litre", "lıtre" -> new NormalizedUnit(amount * 1000.0, "ml");
+            case "ml", "mililitre", "mılılıtre" -> new NormalizedUnit(amount, "ml");
+            case "yk" -> new NormalizedUnit(amount, "yemek kaşığı");
+            case "tk" -> new NormalizedUnit(amount, "tatlı kaşığı");
+            case "çk" -> new NormalizedUnit(amount, "çay kaşığı");
+            case "sb" -> new NormalizedUnit(amount, "su bardağı");
+            case "çb" -> new NormalizedUnit(amount, "çay bardağı");
+            case "tane" -> new NormalizedUnit(amount, "adet");
+            default -> new NormalizedUnit(amount, u);
+        };
+    }
+
+    private record NormalizedUnit(double amount, String unit) {}
+
     private ShoppingListItem getOwnedItem(Long itemId, String username) {
+        User user = getUser(username);
         ShoppingListItem item = shoppingListItemRepository.findById(itemId)
                 .orElseThrow(() -> new EntityNotFoundException("Alışveriş öğesi bulunamadı: " + itemId));
-        if (!item.getUser().getUsername().equals(username)) {
+        if (item.getUser() == null || !item.getUser().getId().equals(user.getId())) {
             throw new AccessDeniedException("Bu öğeyi değiştirme yetkiniz yok.");
         }
         return item;
@@ -123,6 +169,10 @@ public class ShoppingListService {
     private User getUser(String username) {
         return userRepository.findByUsername(username)
                 .orElseThrow(() -> new EntityNotFoundException("Kullanıcı bulunamadı: " + username));
+    }
+
+    private double round2(double value) {
+        return Math.round(value * 100.0) / 100.0;
     }
 
     private ShoppingListItemResponse toResponse(ShoppingListItem item) {

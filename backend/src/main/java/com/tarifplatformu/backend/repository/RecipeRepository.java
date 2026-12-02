@@ -10,4 +10,5 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
     List<Recipe> findByCategoryIdOrderByCreatedAtDesc(Long categoryId);
     List<Recipe> findByTitleContainingIgnoreCaseOrderByCreatedAtDesc(String title);
     List<Recipe> findAllByOrderByCreatedAtDesc();
+    List<Recipe> findByCategoryIdAndTitleContainingIgnoreCaseOrderByCreatedAtDesc(Long categoryId, String title);
 }
