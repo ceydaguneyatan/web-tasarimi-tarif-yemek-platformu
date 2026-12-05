@@ -22,15 +22,20 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (categoryRepository.count() == 0) {
-            categoryRepository.saveAll(List.of(
-                    Category.builder().name("Kahvaltı").description("Güne zinde başlatan kahvaltılık tarifler").build(),
-                    Category.builder().name("Çorba").description("Sıcak ve besleyici çorbalar").build(),
-                    Category.builder().name("Ana Yemek").description("Doyurucu öğle ve akşam yemekleri").build(),
-                    Category.builder().name("Salata").description("Taze ve hafif salata tarifleri").build(),
-                    Category.builder().name("Tatlı").description("Sütlü ve şerbetli tatlılar").build(),
-                    Category.builder().name("Atıştırmalık").description("Ara öğün ve pratik atıştırmalıklar").build()
-            ));
+        List<Category> defaultCategories = List.of(
+                Category.builder().name("Kahvaltı").description("Güne zinde başlatan kahvaltılık tarifler").build(),
+                Category.builder().name("Çorba").description("Sıcak ve besleyici çorbalar").build(),
+                Category.builder().name("Ana Yemek").description("Doyurucu öğle ve akşam yemekleri").build(),
+                Category.builder().name("Yardımcı Yemek").description("Ana yemeklere eşlik eden pilav, makarna ve garnitür tarifleri").build(),
+                Category.builder().name("Salata").description("Taze ve hafif salata tarifleri").build(),
+                Category.builder().name("Tatlı").description("Sütlü ve şerbetli tatlılar").build(),
+                Category.builder().name("Atıştırmalık").description("Ara öğün ve pratik atıştırmalıklar").build()
+        );
+
+        for (Category cat : defaultCategories) {
+            if (categoryRepository.findByName(cat.getName()).isEmpty()) {
+                categoryRepository.save(cat);
+            }
         }
 
         if (userRepository.findByUsername("admin").isEmpty()) {
