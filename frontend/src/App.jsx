@@ -7,6 +7,8 @@ import RecipeDetailPage from './pages/RecipeDetailPage';
 import RecipeFormPage from './pages/RecipeFormPage';
 import RecipesPage from './pages/RecipesPage';
 import RegisterPage from './pages/RegisterPage';
+import MealPlansPage from './pages/MealPlansPage';
+import ShoppingListPage from './pages/ShoppingListPage';
 
 function PrivateRoute({ children }) {
   const { user, loading } = useAuth();
@@ -28,8 +30,8 @@ export default function App() {
               <Route path="/recipes/new" element={<PrivateRoute><RecipeFormPage /></PrivateRoute>} />
               <Route path="/recipes/:id/edit" element={<PrivateRoute><RecipeFormPage /></PrivateRoute>} />
               <Route path="/favorites" element={<PrivateRoute><FavoritesPage /></PrivateRoute>} />
-              <Route path="/meal-plans" element={<PrivateRoute><div className="alert alert-info">Haftalık Plan sayfası Adım 6B'de eklenecek!</div></PrivateRoute>} />
-              <Route path="/shopping-list" element={<PrivateRoute><div className="alert alert-info">Alışveriş Listesi sayfası Adım 6B'de eklenecek!</div></PrivateRoute>} />
+              <Route path="/meal-plans" element={<PrivateRoute><MealPlansPage /></PrivateRoute>} />
+              <Route path="/shopping-list" element={<PrivateRoute><ShoppingListPage /></PrivateRoute>} />
             </Routes>
           </div>
         </BrowserRouter>
