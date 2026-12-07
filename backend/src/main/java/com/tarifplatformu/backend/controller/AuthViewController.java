@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 public class AuthViewController {
 
     private final AuthService authService;
+    @org.springframework.beans.factory.annotation.Value("${app.frontend.url:http://localhost:5173}")
+    private String frontendUrl;
 
     @GetMapping("/")
     public String index() {
@@ -55,6 +57,7 @@ public class AuthViewController {
     public String panelPage(Authentication authentication, Model model) {
         model.addAttribute("username",  authentication.getName());
         model.addAttribute("authorities", authentication.getAuthorities());
+        model.addAttribute("frontendUrl", frontendUrl);
         return "panel";
     }
 }

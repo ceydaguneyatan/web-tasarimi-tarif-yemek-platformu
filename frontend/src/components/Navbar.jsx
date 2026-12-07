@@ -57,7 +57,7 @@ export default function Navbar() {
                 </span>
                                 {user.role === 'ADMIN' && (
                                     <a
-                                        href="http://localhost:8080/admin"
+                                        href={window.location.hostname === 'localhost' ? 'http://localhost:8080/admin' : '/admin'}
                                         className="btn btn-warning btn-sm"
                                     >
                                         Admin Paneli
