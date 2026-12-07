@@ -34,4 +34,4 @@ Kullanıcıların tarif paylaşıp düzenleyebildiği, yorum ve puan verebildiğ
 4. Frontend'i çalıştırın: `cd frontend && npm install && npm run dev`
 
 ## Canlı Yayın (AWS)
-* **Uygulama URL:** `http://EC2_IP_ADRESI` *(Yayın sonrası güncellenecek)*
+- **Uygulama URL:** `http://51.20.85.112`
