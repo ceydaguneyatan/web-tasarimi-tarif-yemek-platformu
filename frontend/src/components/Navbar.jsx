@@ -7,13 +7,13 @@ export default function Navbar() {
 
     const handleLogout = async () => {
         await logout();
-        navigate('/login');
+        navigate('/');
     };
 
     return (
         <nav className="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm mb-4">
             <div className="container">
-                <Link className="navbar-brand fw-bold" to="/">
+                <Link className="navbar-brand fw-bold" to="/recipes">
                     Tarif &amp; Yemek Planı
                 </Link>
 
@@ -29,7 +29,7 @@ export default function Navbar() {
                 <div className="collapse navbar-collapse" id="mainNav">
                     <ul className="navbar-nav me-auto">
                         <li className="nav-item">
-                            <NavLink className="nav-link" to="/">Tarifler</NavLink>
+                            <NavLink className="nav-link" to="/recipes">Tarifler</NavLink>
                         </li>
                         {user && (
                             <>
@@ -69,7 +69,7 @@ export default function Navbar() {
                             </>
                         ) : (
                             <>
-                                <Link to="/login" className="btn btn-outline-light btn-sm">Giriş Yap</Link>
+                                <Link to="/" className="btn btn-outline-light btn-sm">Giriş Yap</Link>
                                 <Link to="/register" className="btn btn-success btn-sm">Kayıt Ol</Link>
                             </>
                         )}
