@@ -55,9 +55,6 @@ public class AuthViewController {
 
     @GetMapping("/panel")
     public String panelPage(Authentication authentication, Model model) {
-        model.addAttribute("username",  authentication.getName());
-        model.addAttribute("authorities", authentication.getAuthorities());
-        model.addAttribute("frontendUrl", frontendUrl);
-        return "panel";
+        return "redirect:" + frontendUrl;
     }
 }

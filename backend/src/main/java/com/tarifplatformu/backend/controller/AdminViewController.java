@@ -5,6 +5,7 @@ import com.tarifplatformu.backend.repository.CategoryRepository;
 import com.tarifplatformu.backend.repository.RecipeRepository;
 import com.tarifplatformu.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -20,11 +21,15 @@ public class AdminViewController {
     private final RecipeRepository recipeRepository;
     private final UserRepository userRepository;
 
+    @Value("${app.frontend.url:http://localhost:5173}")
+    private String frontendUrl;
+
     @GetMapping
     public String adminDashboard(Model model) {
         model.addAttribute("categories", categoryRepository.findAll());
         model.addAttribute("recipes", recipeRepository.findAllByOrderByCreatedAtDesc());
         model.addAttribute("userCount", userRepository.count());
+        model.addAttribute("frontendUrl", frontendUrl);
         return "admin";
     }
 
