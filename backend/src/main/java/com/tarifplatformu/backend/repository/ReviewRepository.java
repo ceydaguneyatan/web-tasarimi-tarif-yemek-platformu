@@ -7,4 +7,6 @@ import java.util.List;
 
 public interface ReviewRepository extends JpaRepository<Review, Long> {
     List<Review> findByRecipeIdOrderByCreatedAtDesc(Long recipeId);
+    long countByUserId(Long userId);
+    List<Review> findAllByOrderByCreatedAtDesc();
 }

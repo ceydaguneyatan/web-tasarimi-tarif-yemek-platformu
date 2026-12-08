@@ -57,6 +57,17 @@ export default function ShoppingListPage() {
         await loadData();
     };
 
+    const handleClearPurchased = async () => {
+        await api.delete('/shopping-list/purchased');
+        await loadData();
+    };
+
+    const handleClearAll = async () => {
+        if (!window.confirm('Alışveriş listendeki tüm ürünleri silmek istediğine emin misin?')) return;
+        await api.delete('/shopping-list/all');
+        await loadData();
+    };
+
     const purchasedCount = items.filter((i) => i.purchased).length;
 
     return (
@@ -146,37 +157,53 @@ export default function ShoppingListPage() {
                 {items.length === 0 ? (
                     <div className="alert alert-info mb-0">Alışveriş listen şu an boş.</div>
                 ) : (
-                    <ul className="list-group list-group-flush">
-                        {items.map((item) => (
-                            <li
-                                key={item.id}
-                                className="list-group-item d-flex justify-content-between align-items-center py-3"
-                            >
-                                <div className="form-check d-flex align-items-center gap-3 m-0">
-                                    <input
-                                        className="form-check-input"
-                                        type="checkbox"
-                                        checked={Boolean(item.purchased)}
-                                        onChange={() => handleToggle(item.id)}
-                                        style={{ width: '1.25rem', height: '1.25rem', cursor: 'pointer' }}
-                                    />
-                                    <span
-                                        className={item.purchased ? 'text-decoration-line-through text-muted' : 'fw-semibold'}
-                                        style={{ cursor: 'pointer' }}
-                                        onClick={() => handleToggle(item.id)}
-                                    >
-                    {item.amount} {item.unit} {item.itemName}
-                  </span>
-                                    <span className={`badge ${item.mealPlanId ? 'bg-info text-dark' : 'bg-secondary'}`}>
-                    {item.mealPlanId ? 'Plandan' : 'Manuel'}
-                  </span>
-                                </div>
-                                <button onClick={() => handleDelete(item.id)} className="btn btn-sm btn-outline-danger">
-                                    Sil
+                    <>
+                        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-2 border-bottom">
+                            <span className="fw-semibold">Ürünler ({items.length})</span>
+                            <div className="d-flex gap-2">
+                                {purchasedCount > 0 && (
+                                    <button onClick={handleClearPurchased} className="btn btn-sm btn-outline-dark">
+                                        Alınanları Temizle ({purchasedCount})
+                                    </button>
+                                )}
+                                <button onClick={handleClearAll} className="btn btn-sm btn-outline-danger">
+                                    Tümünü Sil
                                 </button>
-                            </li>
-                        ))}
-                    </ul>
+                            </div>
+                        </div>
+
+                        <ul className="list-group list-group-flush">
+                            {items.map((item) => (
+                                <li
+                                    key={item.id}
+                                    className="list-group-item d-flex justify-content-between align-items-center py-3"
+                                >
+                                    <div className="form-check d-flex align-items-center gap-3 m-0">
+                                        <input
+                                            className="form-check-input"
+                                            type="checkbox"
+                                            checked={Boolean(item.purchased)}
+                                            onChange={() => handleToggle(item.id)}
+                                            style={{ width: '1.25rem', height: '1.25rem', cursor: 'pointer' }}
+                                        />
+                                        <span
+                                            className={item.purchased ? 'text-decoration-line-through text-muted' : 'fw-semibold'}
+                                            style={{ cursor: 'pointer' }}
+                                            onClick={() => handleToggle(item.id)}
+                                        >
+                                            {item.amount} {item.unit} {item.itemName}
+                                        </span>
+                                        <span className={`badge ${item.mealPlanId ? 'bg-info text-dark' : 'bg-secondary'}`}>
+                                            {item.mealPlanId ? 'Plandan' : 'Manuel'}
+                                        </span>
+                                    </div>
+                                    <button onClick={() => handleDelete(item.id)} className="btn btn-sm btn-outline-danger">
+                                        Sil
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    </>
                 )}
             </div>
         </div>

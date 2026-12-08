@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/client';
+import { useAuth } from '../context/AuthContext';
 
 export default function RecipesPage() {
+    const { user } = useAuth();
     const [recipes, setRecipes] = useState([]);
     const [categories, setCategories] = useState([]);
     const [selectedCategory, setSelectedCategory] = useState('');
     const [search, setSearch] = useState('');
+    const [onlyMine, setOnlyMine] = useState(false);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -28,6 +31,11 @@ export default function RecipesPage() {
         };
         fetchRecipes();
     }, [selectedCategory, search]);
+
+    const visibleRecipes =
+        onlyMine && user
+            ? recipes.filter((r) => r.authorUsername === user.username)
+            : recipes;
 
     return (
         <div>
@@ -69,17 +77,26 @@ export default function RecipesPage() {
                         {cat.name}
                     </button>
                 ))}
+
+                {user && (
+                    <button
+                        className={`btn btn-sm ms-auto ${onlyMine ? 'btn-success' : 'btn-outline-success'}`}
+                        onClick={() => setOnlyMine((prev) => !prev)}
+                    >
+                        Benim Tariflerim
+                    </button>
+                )}
             </div>
 
             {loading ? (
                 <p>Tarifler yükleniyor...</p>
-            ) : recipes.length === 0 ? (
+            ) : visibleRecipes.length === 0 ? (
                 <div className="alert alert-info">
                     Henüz tarif bulunamadı. İlk tarifi sen paylaşabilirsin!
                 </div>
             ) : (
                 <div className="row g-4">
-                    {recipes.map((recipe) => (
+                    {visibleRecipes.map((recipe) => (
                         <div className="col-md-4" key={recipe.id}>
                             <div className="card h-100 shadow-sm border-0">
                                 <img

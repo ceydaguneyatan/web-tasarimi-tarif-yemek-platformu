@@ -134,6 +134,18 @@ public class ShoppingListService {
         shoppingListItemRepository.delete(item);
     }
 
+    @Transactional
+    public void clearPurchased(String username) {
+        User user = getUser(username);
+        shoppingListItemRepository.deletePurchasedByUserId(user.getId());
+    }
+
+    @Transactional
+    public void clearAll(String username) {
+        User user = getUser(username);
+        shoppingListItemRepository.deleteAllByUserId(user.getId());
+    }
+
     private NormalizedUnit normalizeForShoppingList(double amount, String rawUnit) {
         String u = (rawUnit == null || rawUnit.isBlank())
                 ? "adet"

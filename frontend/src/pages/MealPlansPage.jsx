@@ -260,10 +260,16 @@ export default function MealPlansPage() {
                             <div className="row g-3">
                                 {weekDays.map((day) => {
                                     const dayItems = selectedPlan.items.filter((i) => i.plannedDate === day.iso);
+                                    const dayCalories = Math.round(
+                                        dayItems.reduce((sum, i) => sum + (i.recipeCalories || 0), 0)
+                                    );
                                     return (
                                         <div className="col-md-6 col-lg-4" key={day.iso}>
                                             <div className="border rounded p-3 h-100 bg-white">
-                                                <h6 className="border-bottom pb-2 mb-2 text-capitalize">{day.label}</h6>
+                                                <h6 className="border-bottom pb-2 mb-2 d-flex justify-content-between align-items-center">
+                                                    <span className="text-capitalize">{day.label}</span>
+                                                    {dayCalories > 0 && <small className="text-muted fw-normal">{dayCalories} kcal</small>}
+                                                </h6>
                                                 {dayItems.length === 0 ? (
                                                     <small className="text-muted">Öğün eklenmemiş.</small>
                                                 ) : (

@@ -9,6 +9,7 @@ export default function RecipeDetailPage() {
     const navigate = useNavigate();
 
     const [recipe, setRecipe] = useState(null);
+    const [targetServings, setTargetServings] = useState(1);
     const [reviews, setReviews] = useState([]);
     const [isFavorited, setIsFavorited] = useState(false);
     const [rating, setRating] = useState(5);
@@ -22,6 +23,7 @@ export default function RecipeDetailPage() {
                 api.get(`/recipes/${id}/reviews`),
             ]);
             setRecipe(recRes.data);
+            setTargetServings(recRes.data.servings || 1);
             setReviews(revRes.data);
 
             if (user) {
@@ -46,7 +48,7 @@ export default function RecipeDetailPage() {
     const handleDeleteRecipe = async () => {
         if (!window.confirm('Bu tarifi silmek istediğine emin misin?')) return;
         await api.delete(`/recipes/${id}`);
-        navigate('/');
+        navigate('/recipes');
     };
 
     const handleAddReview = async (e) => {
@@ -65,6 +67,10 @@ export default function RecipeDetailPage() {
     if (!recipe) return <p>Yükleniyor...</p>;
 
     const canEditOrDelete = user && (user.username === recipe.authorUsername || user.role === 'ADMIN');
+    const baseServings = recipe.servings || 1;
+    const scale = targetServings / baseServings;
+    const round1 = (val) => Math.round((val || 0) * scale * 10) / 10;
+    const perServingCalories = Math.round(((recipe.totalCalories || 0) / baseServings) * 10) / 10;
 
     return (
         <div className="row g-4">
@@ -81,7 +87,7 @@ export default function RecipeDetailPage() {
                             <span className="badge bg-success mb-2">{recipe.categoryName}</span>
                             <h2>{recipe.title}</h2>
                             <p className="text-muted small">
-                                Yazar: <strong>{recipe.authorUsername}</strong> · {recipe.prepTimeMinutes} dk · {recipe.servings} kişilik
+                                Yazar: <strong>{recipe.authorUsername}</strong> · {recipe.prepTimeMinutes} dk · {baseServings} kişilik
                             </p>
                         </div>
                         <div className="d-flex gap-2">
@@ -157,31 +163,58 @@ export default function RecipeDetailPage() {
 
             <div className="col-lg-4">
                 <div className="card shadow-sm border-0 p-4 mb-4">
-                    <h5>Besin Değerleri (Toplam)</h5>
-                    <p className="text-muted small">Spoonacular API verileriyle hesaplanmıştır</p>
+                    <div className="d-flex justify-content-between align-items-center">
+                        <h5 className="mb-0">Besin Değerleri</h5>
+                        <span className="badge bg-info">1 porsiyon: {perServingCalories} kcal</span>
+                    </div>
+                    <p className="text-muted small mt-1">
+                        {targetServings} kişilik toplam (Spoonacular API)
+                    </p>
                     <ul className="list-group list-group-flush">
                         <li className="list-group-item d-flex justify-content-between">
-                            <span>Kalori</span><strong>{recipe.totalCalories} kcal</strong>
+                            <span>Kalori</span><strong>{round1(recipe.totalCalories)} kcal</strong>
                         </li>
                         <li className="list-group-item d-flex justify-content-between">
-                            <span>Protein</span><strong>{recipe.totalProtein} g</strong>
+                            <span>Protein</span><strong>{round1(recipe.totalProtein)} g</strong>
                         </li>
                         <li className="list-group-item d-flex justify-content-between">
-                            <span>Karbonhidrat</span><strong>{recipe.totalCarbs} g</strong>
+                            <span>Karbonhidrat</span><strong>{round1(recipe.totalCarbs)} g</strong>
                         </li>
                         <li className="list-group-item d-flex justify-content-between">
-                            <span>Yağ</span><strong>{recipe.totalFat} g</strong>
+                            <span>Yağ</span><strong>{round1(recipe.totalFat)} g</strong>
                         </li>
                     </ul>
                 </div>
 
                 <div className="card shadow-sm border-0 p-4">
-                    <h5>Malzemeler</h5>
+                    <div className="d-flex justify-content-between align-items-center mb-2">
+                        <h5 className="mb-0">Malzemeler</h5>
+                        <div className="d-flex align-items-center gap-2">
+                            <button
+                                type="button"
+                                className="btn btn-sm btn-outline-dark px-2 py-0"
+                                onClick={() => setTargetServings((s) => Math.max(1, s - 1))}
+                            >
+                                -
+                            </button>
+                            <span className="small fw-semibold">{targetServings} kişilik</span>
+                            <button
+                                type="button"
+                                className="btn btn-sm btn-outline-dark px-2 py-0"
+                                onClick={() => setTargetServings((s) => s + 1)}
+                            >
+                                +
+                            </button>
+                        </div>
+                    </div>
+
                     <ul className="list-group list-group-flush mt-2">
                         {recipe.ingredients.map((ing) => (
                             <li key={ing.id} className="list-group-item d-flex justify-content-between align-items-center">
-                                <span>{ing.amount} {ing.unit} {ing.ingredientName}</span>
-                                <small className="text-muted">{ing.estimatedCalories} kcal</small>
+                                <span>{round1(ing.amount)} {ing.unit} {ing.ingredientName}</span>
+                                <small className="text-muted">
+                                    {round1(ing.estimateCalories ?? ing.estimatedCalories)} kcal
+                                </small>
                             </li>
                         ))}
                     </ul>

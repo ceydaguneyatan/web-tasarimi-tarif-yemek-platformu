@@ -49,4 +49,16 @@ public class ShoppingListController {
         shoppingListService.deleteItem(itemId, authentication.getName());
         return ResponseEntity.noContent().build();
     }
+
+    @DeleteMapping("/purchased")
+    public ResponseEntity<Void> clearPurchased(Authentication authentication) {
+        shoppingListService.clearPurchased(authentication.getName());
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/all")
+    public ResponseEntity<Void> clearAll(Authentication authentication) {
+        shoppingListService.clearAll(authentication.getName());
+        return ResponseEntity.noContent().build();
+    }
 }
